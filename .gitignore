@@ -1,0 +1,16 @@
+# Secrets : ne jamais committer
+.env
+
+# Données volumineuses (on fournit un script de téléchargement + un échantillon)
+data/raw/
+data/processed/
+*.parquet
+*.csv.gz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Logs d'exécution lourds (garde seulement un extrait)
+logs/*.log
