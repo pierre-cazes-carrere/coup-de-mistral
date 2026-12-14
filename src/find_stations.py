@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -70,3 +72,8 @@ colonnes = ["Id_station", "Nom_usuel", "Latitude", "Longitude",
             "Altitude", "Date_ouverture", "Dist_km"]
 print(shortlist[colonnes].to_string(index=False))
 print("\nNombre de stations présélectionnées :", len(shortlist))
+
+# 4. Sauvegarde de la présélection pour le script de classement
+Path("data/processed").mkdir(parents=True, exist_ok=True)
+shortlist[colonnes].to_csv("data/processed/candidates.csv", index=False)
+print("Présélection enregistrée dans data/processed/candidates.csv")
