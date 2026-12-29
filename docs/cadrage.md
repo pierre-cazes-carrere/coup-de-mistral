@@ -1,17 +1,16 @@
 # Cadrage de la collecte – Coup de Mistral, phase 1
 
-> **Mode d'emploi de ce squelette (à supprimer à la fin).**
-> Les blocs « À RÉDIGER » sont à écrire avec tes mots : c'est toi qui défendras ce document seul devant le jury, et les phrases que tu n'as pas écrites sont celles que tu sauras le moins expliquer.
-> Les tableaux et les chiffres viennent de tes scripts, de tes logs et de ton historique Git. Relis-les en comparant avec tes sorties, et corrige ce qui ne correspond pas.
-> Les mentions « à vérifier » sont des points que je n'ai pas pu confirmer dans la documentation officielle.
-
-**Auteur :** … · **Date :** … · **Dépôt :** https://github.com/pierre-cazes-carrere/coup-de-mistral
+**Auteur :** Pierre Cazes-Carrere · **Date :** 29 décembre 2026 · **Dépôt :** https://github.com/pierre-cazes-carrere/coup-de-mistral
 
 ---
 
 ## 1. Contexte et objectif
 
-> **À RÉDIGER (4 à 6 lignes).** Dis ce que vise le projet Coup de Mistral (prévoir la veille si le mistral soufflera à Marseille le lendemain, puis alerter les usagers), ce que couvre cette phase 1 (collecter, nettoyer, stocker, exposer les données), et pourquoi on commence par les données.
+Le projet Coup de Mistral vise à prévoir, dès la veille, si le mistral soufflera à Marseille le lendemain et avec quelle force, puis à alerter les usagers de la mer et des massifs.
+
+Cette première phase ne contient pas de modèle. Elle construit la base du projet : collecter l'historique et les mesures récentes du vent depuis plusieurs sources publiques, les nettoyer, les stocker dans une base conforme au RGPD et les mettre à disposition par une API sécurisée.
+
+On commence par les données parce qu'un modèle ne vaut jamais mieux que celles qui l'ont entraîné. Il faut aussi décider ce qu'on appelle un « jour de mistral » avant de chercher à le prévoir : selon la définition, le nombre de jours par an varie fortement (section 2.3).
 
 ---
 
@@ -27,16 +26,16 @@ Sur 2016-2025, cette définition donne environ **69 jours par an** (environ 19 %
 
 |Paramètre|Valeur retenue|Source|Justification|
 |-|-|-|-|
-|Seuil de rafale|> 32 nœuds (16,5 m/s ≈ 59 km/h)|Définition de Météo-France|*À RÉDIGER : pourquoi tu t'alignes sur Météo-France plutôt que sur une définition non officielle.*|
-|Secteur de direction|de 270° à 360°|« Vent de nord-ouest » (Météo-France)|*À RÉDIGER : un quart de cercle centré sur 315° (le nord-ouest), avec une marge large. Appuie-toi sur ton exploration : en resserrant à 290°-350°, on perd 2 à 3 jours par an sur 69.*|
-|Durée minimale|1 heure|Façon de compter des bulletins mensuels de Météo-France (extraits lus, **à vérifier** dans les bulletins complets)|*À RÉDIGER : pourquoi 1 h, et la limite que tu assumes (une rafale isolée compte).*|
+|Seuil de rafale|> 32 nœuds (16,5 m/s ≈ 59 km/h)|Définition de Météo-France|C'est la définition officielle, et presque le seuil des bulletins mensuels (60 km/h). Mes comptages restent donc comparables à une référence publiée.|
+|Secteur de direction|de 270° à 360°|« Vent de nord-ouest » (Météo-France)|Quart de cercle centré sur 315°, le nord-ouest. La marge est large, mais ce choix pèse peu : resserrer à 290°-350° ne retire que 2 à 3 jours par an sur 69.|
+|Durée minimale|1 heure|Bulletins mensuels de Météo-France|Les bulletins comptent les jours où le mistral dépasse 60 km/h en rafales, sans condition de durée. Une heure est la plus petite durée visible dans des données horaires, et c'est celle qui s'en approche le mieux (section 2.4). Limite assumée : une seule rafale suffit.|
 
-**Précisions à écrire :**
+**Précisions :**
 
 * La rafale doit **dépasser** le seuil (strictement), comme dans la formulation de Météo-France.
-* Variables utilisées : `FXI` (rafale maximale horaire, en m/s) et `DXI` (direction de cette rafale). Ce sens est déduit des noms et des valeurs. Un document de correspondance Météo-France / INRAE décrit `FXI` comme le vent maximal instantané (en m/s) et `DXI` comme sa direction (« rose de 360 ») : c'est une source indirecte, **à confirmer** dans la documentation officielle des données horaires.
+* Variables utilisées : `FXI`, force maximale du vent instantané dans l'heure, mesurée à 10 m (en m/s), et `DXI`, direction de `FXI` (en degrés, « rose de 360 »). Ces définitions viennent du descriptif officiel des données horaires de Météo-France.
 * Conversions : 1 nœud = 0,514444 m/s = 1,852 km/h.
-* Les bulletins parlent de 60 km/h alors que 32 nœuds valent 59 km/h : écart minime, à citer parmi les explications possibles des petits écarts au Palier 2.
+* Les bulletins utilisent 60 km/h alors que 32 nœuds valent 59 km/h : cet écart minime peut expliquer une partie des petites différences de comptage.
 
 ### 2.3 Ce que montre l'exploration (script `src/explore_mistral.py`)
 
@@ -60,22 +59,42 @@ Le paramètre qui fait le plus varier le résultat est le **seuil de rafale** : 
 
 Ce tableau montre aussi pourquoi la question « combien de jours de mistral par an ? » n'a pas de réponse unique : elle dépend de la définition.
 
-### 2.4 Alternatives écartées
+### 2.4 Vérification avec les bulletins et alternatives écartées
+
+J'ai comparé trois durées minimales aux nombres de jours de mistral à Marignane publiés dans dix bulletins mensuels :
+
+|Mois|Bulletin|1 h|3 h|6 h|
+|-|-|-|-|-|
+|Janvier 2016|4|4|2|2|
+|Juillet 2016|7|6|4|2|
+|Février 2017|6|8|4|2|
+|Novembre 2017|11|11|9|6|
+|Septembre 2018|5|4|2|2|
+|Septembre 2021|3|3|0|0|
+|Octobre 2021|5|6|3|2|
+|Décembre 2021|8|7|3|3|
+|Mars 2022|2|2|0|0|
+|Avril 2022|4|4|3|3|
+|**Total**|**55**|**55**|**30**|**22**|
+
+Avec 1 h, le total est identique et l'écart ne dépasse jamais 2 jours sur un mois. Avec 3 h ou 6 h, on manque environ la moitié des jours. Ce sont dix mois seulement, choisis parce que leur bulletin donne un nombre de jours de mistral au-dessus de 60 km/h à Marignane. J'ai laissé de côté ceux qui comptent autrement, comme juillet 2022, qui compte les jours de « vent fort » sans préciser la direction (6 jours, contre 4 avec ma définition). La comparaison complète sera scriptée au Palier 2.
+
+**Alternatives écartées :**
 
 |Alternative|Effet sur le comptage|Pourquoi écartée|
 |-|-|-|
-|Seuil de 25 ou 40 nœuds|environ 112 ou 34 jours par an|*À RÉDIGER*|
-|Durée de 3 h ou 6 h|environ 46 ou 31 jours par an|*À RÉDIGER (tu t'es alignée sur la façon de compter des bulletins)*|
-|Secteur resserré 290°-350°|66,4 jours par an|*À RÉDIGER*|
-|Définition « informelle » (vent moyen d'au moins 5 m/s)|*à compléter avec la sortie du script*|Source non officielle ; porte sur le vent moyen et non sur la rafale|
-|Définition « dynamique » de l'article de *Climatologie* (2016)|environ 30 jours par an selon son résumé|*À RÉDIGER : elle repose sur la dynamique de l'atmosphère en altitude, alors que tes données sont des mesures de surface ; tu as préféré la définition officielle de Météo-France.*|
+|Seuil de 25 ou 40 nœuds|environ 112 ou 34 jours par an|S'éloigne de la définition officielle : 25 nœuds compte des jours de vent modéré, 40 nœuds ne garde que les épisodes forts|
+|Durée de 3 h ou 6 h|environ 46 ou 31 jours par an|Ne correspond pas aux bulletins : environ la moitié des jours manquent sur les dix mois comparés|
+|Secteur resserré 290°-350°|66,4 jours par an|Change peu le résultat ; je garde le quart nord-ouest complet, plus simple à expliquer|
+|Définition « informelle » (vent moyen d'au moins 5 m/s)|101,0 jours par an (secteur 270°-360°, 6 h de suite)|Source non officielle ; porte sur le vent moyen et non sur la rafale|
+|Définition « dynamique » de l'article de *Climatologie* (2016)|environ 30 jours par an selon son résumé, contre 80 avec la définition antérieure|Elle s'appuie sur la dynamique de l'atmosphère pour séparer le mistral des autres vents de nord-ouest. Mes données sont des mesures de surface, qui ne permettent pas de l'appliquer|
 
 ### 2.5 Limites de la définition
 
 * Elle repose uniquement sur des **mesures de surface** : elle compte sans doute des jours de vent de nord-ouest qui ne sont pas du vrai mistral (environ 69 jours par an contre environ 30 pour la définition dynamique).
 * Une **rafale isolée** (un orage, par exemple) suffit à compter un jour.
-* Un « jour » est un jour **UTC**.
-* La rafale et sa direction sont celles de **l'heure la plus forte** du jour, pas d'une moyenne.
+* Un « jour » est un jour **UTC**. De plus, la ligne de l'heure H couvre l'heure qui **précède** H : la colonne `HXI` montre que la rafale de la ligne 00 h a presque toujours eu lieu entre 23 h et minuit, la veille. Rattacher cette ligne au jour précédent change très peu la moyenne (68,6 jours par an au lieu de 68,7), mais ce sera corrigé au Palier 2.
+* Le test porte sur **chaque heure séparément** : un jour est compté dès qu'une heure remplit les deux conditions, avec la rafale maximale de cette heure et sa direction. Une rafale plus forte venue d'un autre secteur dans la même heure masque donc le mistral.
 
 ---
 
@@ -89,11 +108,11 @@ Ce tableau montre aussi pourquoi la question « combien de jours de mistral par 
 
 **Le trajet du mistral.** D'après les documents du projet, le mistral naît d'un anticyclone qui s'étend vers l'Espagne et le sud-ouest de la France, et d'une dépression qui se creuse vers le golfe de Gênes. L'air s'engouffre alors dans le couloir de la vallée du Rhône et accélère vers la mer.
 
-**Le vent en amont.** Le mistral descend la vallée du nord vers la mer : une station située plus au nord voit donc le vent **avant** Marignane. Ce qu'elle mesure permet déjà d'estimer la probabilité qu'il y ait du mistral à Marignane plus tard.
+**Le vent en amont.** Le mistral descend la vallée du nord vers la mer : une station située plus au nord peut donc voir le vent s'établir **avant** Marignane. Cette avance est toutefois courte. À 60 km/h, l'air parcourt les 165 km qui séparent Valence de Marignane en un peu moins de 3 heures. Le vent en amont aide donc surtout à anticiper de quelques heures ; à lui seul, il ne suffit pas pour prévoir la veille.
 
-**L'écart de pression.** L'air va des hautes pressions vers les basses pressions : plus l'écart de pression entre deux stations est grand (pour une même distance), plus la « poussée » qui alimente le vent est forte. On l'obtient par une simple soustraction entre les pressions des deux stations, en pression ramenée au niveau de la mer pour comparer des stations d'altitudes différentes. Une paire de stations ne renseigne toutefois que sur la zone comprise entre elles : pour suivre ce qui se passe plus en amont, il faut une troisième station plus éloignée.
+**L'écart de pression.** L'air va des hautes pressions vers les basses pressions : plus l'écart de pression entre deux stations est grand (pour une même distance), plus la « poussée » qui alimente le vent est forte. On l'obtient par une simple soustraction entre les pressions des deux stations, en pression ramenée au niveau de la mer pour comparer des stations d'altitudes différentes. Une paire de stations ne renseigne toutefois que sur la zone comprise entre elles : pour suivre ce qui se passe plus en amont, il faut une troisième station plus éloignée. L'évolution de ces écarts dans les heures qui précèdent est un indice utile, car la pression commande le vent au lieu de le constater. Pour une prévision la veille, il faudra sans doute compléter avec des écarts à plus grande échelle, entre l'anticyclone à l'ouest et la dépression du golfe de Gênes (section 3.6).
 
-**Les stations voisines.** Les stations voisines de Marignane n'apportent presque rien : elles voient le vent en même temps qu'elle. C'est comme une course : si tout le monde voit la ligne d'arrivée en même temps, on ne peut pas savoir ce qui s'est passé pendant la course.
+**Les stations voisines.** Les stations voisines de Marignane apportent peu pour anticiper : elles voient le vent en même temps qu'elle. C'est comme une course : si tout le monde voit la ligne d'arrivée en même temps, on ne peut pas savoir ce qui s'est passé pendant la course.
 
 **Le compromis.** Plus une station est loin, plus l'avance est grande, mais plus le lien avec Marignane s'affaiblit. Il faut donc des stations assez écartées, mais pas trop. L'idée retenue est de les échelonner de proche en proche le long de la vallée, comme un « saute-mouton », plutôt que d'utiliser une station très lointaine (Brest, par exemple) pour prédire le temps à Marseille. On peut s'attendre à ce que la prédiction soit plus fiable ainsi, mais c'est une hypothèse que les phases suivantes permettront de vérifier.
 
@@ -110,7 +129,7 @@ Ce tableau montre aussi pourquoi la question « combien de jours de mistral par 
 |Position|au nord de Marignane|En amont|
 |Distance à Marignane|d'au moins 30 km (formule de haversine)|Exclut les stations voisines|
 
-Résultat : **31 stations candidates**. Ces seuils sont des choix de départ, que tu justifies dans ton rapport.
+Résultat : **31 stations candidates**. Ces seuils sont des choix de départ : ils servent à réduire la liste avant de mesurer la qualité des données, qui décide à l'étape 2.
 
 On utilise la formule de haversine parce que la Terre n'est pas plate : calculer une distance en traitant la latitude et la longitude comme des coordonnées sur un plan donnerait un résultat faux, d'autant que les degrés de longitude raccourcissent quand on s'éloigne de l'équateur. En réalité, la Terre est presque une sphère (légèrement aplatie) ; la formule la traite comme une sphère parfaite de rayon R = 6 371 km, ce qui donne une erreur d'environ 0,5 %, acceptable pour une présélection.
 
@@ -168,8 +187,9 @@ Le sujet demande au minimum 3 stations en amont, en plus de Marignane. À la fin
 
 * Les distances sont **à vol d'oiseau**, pas le long du couloir.
 * Avignon, Carpentras et Orange sont à moins de 30 km les unes des autres : leurs mesures se ressembleront.
-* La complétude est calculée **sur 10 ans d'un bloc** : je n'ai pas vérifié si les trous sont concentrés sur une saison (par exemple l'hiver, saison où le mistral est fréquent).
-* Les **codes qualité** (`QFF`, `QPMER`...) ne sont pas encore utilisés : une valeur présente peut être marquée comme douteuse. À traiter au nettoyage (Palier 2).
+* Les trous ne sont pas répartis au hasard. Pour la rafale, Avignon en a 249 heures, dont 222 entre janvier et mars ; Carpentras en a 122, dont 102 en juillet. Pour la pression, Montélimar en a 200, dont 189 en avril. Cela reste faible sur 87 672 heures, mais il faudra en tenir compte.
+* Les **codes qualité** ne sont pas encore utilisés. Selon le descriptif officiel : 0 = protégée, 1 = validée, 9 = filtrée, 2 = douteuse. Sur mes stations et ma période, aucune valeur de `FF`, `DD`, `FXI`, `DXI` ou `PMER` n'est marquée 2. La règle sera quand même écrite au Palier 2, pour les données futures.
+* Toutes les stations sont dans l'**axe nord-sud** de la vallée. Pour prévoir la veille, je pourrai ajouter en phase 3 une station plus au nord (Lyon) et un axe ouest-est (Perpignan et Nice).
 
 ---
 
@@ -181,17 +201,23 @@ Le sujet demande au minimum 3 stations en amont, en plus de Marignane. À la fin
 |-|-|-|-|-|-|
 |API REST|API Données d'observation v1 (portail Météo-France)|JSON, CSV ou GeoJSON|6 min / horaire|Observations récentes|Premier appel réalisé|
 |Fichiers|Données climatologiques de base horaires (data.gouv.fr)|CSV compressés (`.csv.gz`), par département et par période|Horaire|Historique sur 10 ans|Téléchargement et filtrage réalisés|
-|Web|Bulletins climatologiques mensuels régionaux (Météo-France)|PDF|Mensuelle|Vérifier tes comptages de jours de mistral|À faire (Palier 2)|
+|Web|Bulletins climatologiques mensuels régionaux (Météo-France)|PDF|Mensuelle|Vérifier mes comptages de jours de mistral|Accès testé, extraction à faire (Palier 2)|
 |Base de données|Table de référence des stations|SQL|Statique|Stations utilisées par le script|À faire (Palier 2)|
-|Big data|Données au pas de 6 minutes|Parquet, interrogé avec Spark SQL (PySpark)|6 min|Grand volume|À faire (Palier 2)|
+|Big data|Données climatologiques de base au pas de 6 minutes (data.gouv.fr)|CSV compressés, convertis en Parquet et interrogés avec Spark SQL (PySpark)|6 min|Grand volume ; repérer les rafales accompagnées de pluie|À faire (Palier 2)|
 
 Les fichiers horaires ont subi un contrôle climatologique, d'après la page du jeu de données.
+
+**Deux points découverts en vérifiant les sources :**
+
+* **Le pas de 6 minutes ne contient que les précipitations**, pas le vent. Je l'utiliserai pour repérer les jours où la rafale coïncide avec de la pluie, donc peut-être avec un orage plutôt qu'avec du mistral. Cela répond à la limite de la rafale isolée (section 2.5).
+* **Les bulletins changent de code et de contenu.** Dans l'adresse `BCMR_<code>_<AAAAMM>.pdf`, les bulletins PACA consultés portent le code 21 avant 2020 et le code 13 depuis janvier 2020 (le code 13 désignait la Lorraine auparavant). Le nombre de jours de mistral à Marignane n'y figure pas tous les mois : un mois sans chiffre sera noté « non publié », jamais estimé.
 
 ### 4.2 Contraintes d'accès
 
 |Source|Compte|Authentification|Quota et limites|
 |-|-|-|-|
 |API Météo-France|Compte gratuit sur portail-api.meteofrance.fr|**Clé d'API**, envoyée dans l'en-tête `apikey` (l'en-tête `Authorization: Bearer` est refusé avec un 401 : test comparatif dans `src/diag_key.py`)|50 requêtes par minute ; clé valable **jusqu'au 9 décembre 2027** ; l'API ne conserve que **24 h** de données|
+|Bulletins (donneespubliques.meteofrance.fr)|Aucun|Aucune (accès libre)|Un PDF par mois ; pause entre deux téléchargements, par politesse|
 |data.gouv.fr|Aucun|Aucune (API publique)|Pause d'une seconde entre deux téléchargements, par politesse|
 
 **Licences et conditions d'utilisation**
@@ -199,24 +225,26 @@ Les fichiers horaires ont subi un contrôle climatologique, d'après la page du 
 | Source | Licence | Obligation |
 |---|---|---|
 | Données climatologiques de base horaires (data.gouv.fr) | Licence Ouverte 2.0 (Etalab), lue sur la page du jeu de données | Citer Météo-France comme source |
-| API Données d'observation (portail Météo-France) | **À CONFIRMER** sur la page de l'API du portail | **À CONFIRMER** |
+| API Données d'observation (portail Météo-France) | **Non confirmée** : je n'ai pas trouvé la licence propre à cette API | Par prudence, citer Météo-France comme source |
 
-D'autres jeux du portail Météo-France indiquent un accès sans redevance sous Licence Ouverte d'Etalab, avec « Météo-France » comme source à mentionner. Ce n'est pas une preuve pour l'API d'observation : la ligne ci-dessus reste à confirmer.
+D'autres jeux du portail Météo-France indiquent un accès sans redevance sous Licence Ouverte d'Etalab, avec « Météo-France » comme source à mentionner. Ce n'est pas une preuve pour l'API d'observation : ce point reste à lire sur le portail, une fois connecté (section 6).
 
 ### 4.3 Volumes
 
 * 15 fichiers téléchargés (5 départements × 3 périodes), environ **704 Mo** compressés.
 * **21 414 368** lignes lues, dont **891 322** pour les 6 stations retenues. Après le filtre sur 2016-2025, il reste **526 002** lignes (aucun doublon), soit environ 87 600 heures par station.
-* Le fichier 2025-2026 est **mis à jour tous les jours** : note la **date de téléchargement** dans le README.
+* Le fichier 2025-2026 est **mis à jour tous les jours** : sa date de téléchargement est enregistrée dans `logs/download_hourly.log` et sera reportée dans le README.
 
 ### 4.4 Langages et outils
 
 Python 3.13 (pandas, numpy, requests, python-dotenv), Git et GitHub. Prévus au Palier 2 et 3 : PySpark, PostgreSQL, FastAPI, pdfplumber.
 
-> **Brouillon à reformuler avec tes mots :**
-> - **pandas** : après filtrage, il reste 526 002 lignes (6 stations sur 10 ans), ce qui tient largement en mémoire. Spark est réservé aux données au pas de 6 minutes, trop volumineuses pour pandas (consigne du sujet).
-> - **Lecture par morceaux** : les fichiers pèsent 704 Mo compressés et contiennent 21 millions de lignes. On ne garde que les lignes utiles au fur et à mesure, pour ne pas saturer la mémoire.
-> - **PostgreSQL** : le sujet le demande pour la base et exige d'en justifier le choix, ce que je ferai au Palier 3.
+* **pandas** : après filtrage, il reste 526 002 lignes (6 stations sur 10 ans), ce qui tient largement en mémoire.
+* **Lecture par morceaux** : les fichiers bruts contiennent 21 millions de lignes. Le script les lit par blocs de 500 000 et ne garde que les stations utiles, pour ne pas saturer la mémoire.
+* **PySpark** : réservé aux données au pas de 6 minutes, bien plus volumineuses, comme le demande le sujet.
+* **PostgreSQL** : imposé par le sujet. Mes données sont structurées et liées entre elles (une station, ses observations, ses journées étiquetées), ce qui correspond à une base relationnelle. Le choix sera détaillé au Palier 3.
+* **FastAPI** : imposé par le sujet ; il génère la documentation OpenAPI demandée à partir du code.
+* **pdfplumber** : extrait le texte des bulletins PDF.
 
 ### 4.5 Secrets et gestion des erreurs
 
@@ -230,7 +258,7 @@ Python 3.13 (pandas, numpy, requests, python-dotenv), Git et GitHub. Prévus au 
 
 |Script|Rôle|Commit|
 |-|-|-|
-|`src/check_env.py`|Vérifie que la clé est chargée, sans l'afficher|*à compléter*|
+|`src/check_env.py`|Vérifie que la clé est chargée, sans l'afficher|`2cbc50b`|
 |`src/test_api.py`, `src/list_stations.py`|Premier appel à l'API ; liste des stations|`9747aca`|
 |`src/diag_key.py`|Compare les deux en-têtes d'authentification|`9747aca`|
 |`docs/meteofrance_observation_swagger.json`|Documentation de l'API|`0f05520`|
@@ -238,18 +266,19 @@ Python 3.13 (pandas, numpy, requests, python-dotenv), Git et GitHub. Prévus au 
 |`src/find_stations.py`|Présélection géographique des stations|`8473c06`|
 |`src/rank_stations.py`|Classement sur les mesures réelles|`eb74378`|
 |`src/filter_hourly.py`|Filtre l'historique sur les 6 stations et 2016-2025|`30a91c5`|
-|`src/explore_mistral.py`|Compte les jours de mistral selon la définition|*à compléter*|
+|`src/explore_mistral.py`|Compte les jours de mistral selon la définition|`fdc240f`|
 
 Ordre d'exécution : `download_hourly.py` → `find_stations.py` → `rank_stations.py` → `filter_hourly.py` → `explore_mistral.py`. (`list_stations.py` doit avoir tourné avant `find_stations.py`.)
+
+La comparaison avec les bulletins (2.4), la convention horaire (2.5), la répartition des trous et les codes qualité (3.6) viennent de vérifications ponctuelles, qui ne sont pas encore dans un script du dépôt. Elles seront intégrées aux scripts du Palier 2.
 
 ---
 
 ## 6. Points à vérifier
 
-* Sens exact de `FXI`, `DXI`, `FF`, `DD`, `PMER` (confirmation dans la documentation officielle des données horaires), des codes qualité (`Q...`) et de la colonne `Pack`.
-* Licence et conditions d'utilisation de l'API Données d'observation (celle des fichiers horaires est vérifiée : Licence Ouverte 2.0).
-* Façon de compter les jours de mistral dans les bulletins complets (durée, direction).
-* Répartition des trous de données dans le temps.
+* Licence et conditions d'utilisation de l'API Données d'observation, à lire sur le portail (celle des fichiers horaires est vérifiée : Licence Ouverte 2.0).
+* Comparaison avec tous les bulletins qui donnent un chiffre pour Marignane, et explication mois par mois des écarts.
+* Nom des fichiers de la période en cours : `2025-2026` est écrit en dur dans `download_hourly.py` et pourrait changer avec la nouvelle année.
 
 ## 7. Suite (Palier 2)
 
